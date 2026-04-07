@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>乘法针对性训练 - 进阶版</title>
+    <style>
+        :root {
+            --page-bg: #fcedf2; 
+            --btn-bg: #c095e4;  
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-color: #4a4a4a;
+            --correct-color: #2ecc71;
+            --wrong-color: #ff4757;
+            --exit-color: #ff7675;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, "PingFang SC", sans-serif; }
+        body { background-color: var(--page-bg); margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 10px; color: var(--text-color); }
+        .container { background: var(--card-bg); width: 100%; max-width: 440px; border-radius: 20px; padding: 20px; box-shadow: 0 8px 20px rgba(0,0,0,0.05); text-align: center; margin-top: 10px; position: relative; }
+
+        h2 { margin-top: 0; color: #6b4a8c; font-size: 1.5rem; letter-spacing: 1px; }
+
+        .menu-btns { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+        button { width: 100%; background-color: var(--btn-bg); color: white; border: none; padding: 16px; font-size: 1.2rem; border-radius: 15px; cursor: pointer; font-weight: bold; box-shadow: 0 4px 0 #9d78bc; transition: all 0.1s; }
+        button:active { transform: translateY(2px); box-shadow: 0 2px 0 #9d78bc; }
+        .btn-outline { background: white; color: var(--btn-bg); border: 2px solid var(--btn-bg); box-shadow: none; }
+        .btn-exit { background: none; color: var(--exit-color); border: 1.5px solid var(--exit-color); padding: 8px; font-size: 0.9rem; width: 60px; box-shadow: none; border-radius: 10px; position: absolute; top: 20px; left: 20px; }
+
+        .grade-info-box { background: #f8f1fb; padding: 8px; border-radius: 10px; font-size: 0.75rem; color: #8e6fad; margin-bottom: 10px; display: flex; justify-content: space-around; }
+        .question { font-size: 3.5rem; font-weight: bold; margin: 15px 0; color: #333; }
+        input { width: 100%; font-size: 2.2rem; padding: 12px; border: 3px solid #eee; border-radius: 15px; text-align: center; outline: none; margin-bottom: 15px; }
+
+        .grade-tag { display: inline-block; padding: 5px 15px; border-radius: 20px; color: white; font-weight: bold; margin: 10px 0; font-size: 1rem; }
+        .grade-excellent { background-color: #f1c40f; } 
+        .grade-good { background-color: #3498db; }      
+        .grade-pass { background-color: #2ecc71; }      
+        .grade-fail { background-color: #fab1a0; }
+
+        #history-section { margin-top: 20px; width: 100%; max-width: 440px; }
+        .history-title { text-align: left; font-weight: bold; padding: 10px; color: #8e6fad; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+        .history-title::after { content: '▼'; font-size: 0.7rem; }
+        .history-title.active::after { content: '▲'; }
+        #history-list { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }
+        #history-list.show { max-height: 500px; overflow-y: auto; }
+        .history-item { background: white; padding: 12px; border-radius: 12px; margin-bottom: 8px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
+
+        .overall-accuracy { background: #8e6fad; color: white; padding: 15px; border-radius: 15px; margin-bottom: 15px; text-align: center; font-weight: bold; }
+        table { width: 100%; background: white; border-collapse: collapse; border-radius: 15px; overflow: hidden; margin-top: 10px; font-size: 0.85rem; }
+        th, td { padding: 12px 5px; border-bottom: 1px solid #f2f2f2; text-align: center; }
+        th { background: #f8f1fb; color: #8e6fad; }
+        .row-wrong { background-color: #fff0f0; color: var(--wrong-color); font-weight: bold; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 首页 -->
+    <div id="setup-screen" class="container">
+        <h2>乘法针对性训练</h2>
+        <div class="menu-btns">
+            <button onclick="startQuiz(10)">10 题模式</button>
+            <button onclick="startQuiz(15)">15 题模式</button>
+            <button onclick="startQuiz(30)">30 题模式</button>
+        </div>
+
+        <div id="history-section" class="hidden">
+            <div class="overall-accuracy">🔥 历史总正确率：<span id="total-accuracy-val">0%</span></div>
+            <div class="history-title" onclick="toggleHistory(this)">🕒 最近练习记录</div>
+            <div id="history-list"></div>
+            <button class="btn-outline" style="margin-top:15px; padding:10px; font-size:0.9rem;" onclick="clearHistory()">清空历史数据</button>
+        </div>
+    </div>
+
+    <!-- 2. 答题页 -->
+    <div id="game-screen" class="container hidden">
+        <button class="btn-exit" onclick="confirmExit()">退出</button>
+        <div id="timer" style="color:#8e6fad; font-weight:bold; margin-top:30px;">用时 00:00</div>
+        <div id="progress" style="color:#999; font-size:0.8rem; margin-bottom:10px;">进度: <span id="cur">1</span> / <span id="total-q">--</span></div>
+        
+        <div class="grade-info-box" id="current-grade-standards"></div>
+
+        <div class="question" id="q-text">-- × --</div>
+        <input type="number" id="answer-input" inputmode="numeric" placeholder="">
+        <button onclick="handleConfirm()">确定</button>
+    </div>
+
+    <!-- 3. 结果总结页 -->
+    <div id="result-screen" class="hidden" style="width:100%; max-width:440px;">
+        <div class="container">
+            <h2>练习报告</h2>
+            <div id="grade-box"></div>
+            <p style="margin:10px 0;">得分：<b id="res-score" style="color:#8e6fad; font-size:1.4rem;">0</b> / <span id="res-total">0</span></p>
+            <p>总用时：<b id="res-time">00:00</b></p>
+            
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button onclick="restartSameQuantity()">再来一组</button>
+                <button class="btn-outline" onclick="location.reload()">返回首页</button>
+            </div>
+        </div>
+
+        <table>
+            <thead><tr><th>题目</th><th>我的</th><th>正确</th><th>耗时</th></tr></thead>
+            <tbody id="report-list"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const pool = [
+            {a:3, b:2, ans:6}, {a:4, b:2, ans:8}, {a:4, b:3, ans:12}, {a:5, b:2, ans:10}, {a:5, b:3, ans:15}, {a:5, b:4, ans:20},
+            {a:6, b:2, ans:12}, {a:6, b:3, ans:18}, {a:6, b:4, ans:24}, {a:6, b:5, ans:30}, {a:7, b:2, ans:14}, {a:7, b:3, ans:21},
+            {a:7, b:4, ans:28}, {a:7, b:5, ans:35}, {a:7, b:6, ans:42}, {a:8, b:2, ans:16}, {a:8, b:3, ans:24}, {a:8, b:4, ans:32},
+            {a:8, b:5, ans:40}, {a:8, b:6, ans:48}, {a:8, b:7, ans:56}, {a:9, b:2, ans:18}, {a:9, b:3, ans:27}, {a:9, b:4, ans:36},
+            {a:9, b:5, ans:45}, {a:9, b:6, ans:54}, {a:9, b:7, ans:63}, {a:9, b:8, ans:72}
+        ];
+
+        // 修改后的等级标准
+        const GRADE_RULES = {
+            10: { ex: 10, gd: 13, ps: 17 },
+            15: { ex: 16, gd: 20, ps: 26 },
+            30: { ex: 32, gd: 43, ps: 55 }
+        };
+
+        let quizData = [], currentIndex = 0, score = 0, startTime, qStartTime, timerInterval, currentQuantity = 0, userRecords = [];
+
+        window.onload = updateHistoryDisplay;
+
+        function startQuiz(num) {
+            currentQuantity = num;
+            let tempPool = [...pool].sort(() => Math.random() - 0.5);
+            quizData = [];
+            for(let i=0; i<num; i++) quizData.push(tempPool[i % tempPool.length]);
+            quizData.sort(() => Math.random() - 0.5);
+
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('total-q').innerText = num;
+            
+            const rule = GRADE_RULES[num];
+            document.getElementById('current-grade-standards').innerHTML = 
+                `<span>优秀:≤${rule.ex}s</span><span>良好:≤${rule.gd}s</span><span>合格:≤${rule.ps}s</span>`;
+
+            currentIndex = 0; score = 0; userRecords = [];
+            startTime = Date.now();
+            startTimer();
+            renderQuestion();
+        }
+
+        function startTimer() {
+            if(timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                let diff = Math.floor((Date.now() - startTime) / 1000);
+                document.getElementById('timer').innerText = `用时 ${String(Math.floor(diff/60)).padStart(2,'0')}:${String(diff%60).padStart(2,'0')}`;
+            }, 1000);
+        }
+
+        function renderQuestion() {
+            if (currentIndex >= quizData.length) { showResult(); return; }
+            let q = quizData[currentIndex];
+            document.getElementById('q-text').innerText = `${q.a} × ${q.b}`;
+            document.getElementById('cur').innerText = currentIndex + 1;
+            const input = document.getElementById('answer-input');
+            input.value = ''; input.focus();
+            qStartTime = Date.now();
+        }
+
+        function handleConfirm() {
+            const input = document.getElementById('answer-input');
+            const val = input.value.trim();
+            if (val === "") return;
+
+            let q = quizData[currentIndex];
+            let timeUsed = ((Date.now() - qStartTime) / 1000).toFixed(1);
+            let isCorrect = (parseInt(val) === q.ans);
+            if (isCorrect) score++;
+
+            userRecords.push({ q: `${q.a} × ${q.b}`, u: val, c: q.ans, ok: isCorrect, t: timeUsed });
+            currentIndex++;
+            renderQuestion();
+        }
+
+        function confirmExit() {
+            if (confirm("确定要退出本次练习吗？进度将不会被保存。")) {
+                location.reload();
+            }
+        }
+
+        function showResult() {
+            clearInterval(timerInterval);
+            let totalSeconds = Math.floor((Date.now() - startTime) / 1000);
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            let rule = GRADE_RULES[currentQuantity];
+            let gradeHtml = "";
+            if (totalSeconds <= rule.ex) gradeHtml = '<div class="grade-tag grade-excellent">优秀 ✨</div>';
+            else if (totalSeconds <= rule.gd) gradeHtml = '<div class="grade-tag grade-good">良好 👍</div>';
+            else if (totalSeconds <= rule.ps) gradeHtml = '<div class="grade-tag grade-pass">合格 ✅</div>';
+            else gradeHtml = '<div class="grade-tag grade-fail">加油 💪</div>';
+            
+            document.getElementById('grade-box').innerHTML = gradeHtml;
+            document.getElementById('res-score').innerText = score;
+            document.getElementById('res-total').innerText = currentQuantity;
+            document.getElementById('res-time').innerText = document.getElementById('timer').innerText.replace('用时 ', '');
+
+            let html = '';
+            userRecords.forEach(r => {
+                html += `<tr class="${r.ok ? '' : 'row-wrong'}">
+                    <td>${r.q}</td>
+                    <td>${r.u}</td>
+                    <td>${r.c}</td>
+                    <td>${r.t}s</td>
+                </tr>`;
+            });
+            document.getElementById('report-list').innerHTML = html;
+            saveHistory(score, currentQuantity, totalSeconds);
+            window.scrollTo(0,0);
+        }
+
+        function toggleHistory(el) {
+            el.classList.toggle('active');
+            document.getElementById('history-list').classList.toggle('show');
+        }
+
+        function saveHistory(correct, total, seconds) {
+            let history = JSON.parse(localStorage.getItem('multi_history_v3') || '[]');
+            let date = new Date();
+            let timeStr = `${date.getMonth()+1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2,'0')}`;
+            history.unshift({ date: timeStr, score: `${correct}/${total}`, time: seconds, rawScore: correct, rawTotal: total });
+            if (history.length > 20) history.pop();
+            localStorage.setItem('multi_history_v3', JSON.stringify(history));
+        }
+
+        function updateHistoryDisplay() {
+            let history = JSON.parse(localStorage.getItem('multi_history_v3') || '[]');
+            if (history.length === 0) return;
+            document.getElementById('history-section').classList.remove('hidden');
+            let listHtml = '', totalOk = 0, totalTried = 0;
+            history.forEach(item => {
+                totalOk += item.rawScore; totalTried += item.rawTotal;
+                listHtml += `<div class="history-item">
+                    <span>${item.date}</span>
+                    <span style="font-weight:bold; color:#8e6fad; flex:1; text-align:center;">${item.score}</span>
+                    <span>${item.time}s</span>
+                </div>`;
+            });
+            document.getElementById('history-list').innerHTML = listHtml;
+            document.getElementById('total-accuracy-val').innerText = Math.round((totalOk / totalTried) * 100) + '%';
+        }
+
+        function clearHistory() {
+            if(confirm("确定清空所有历史数据吗？")) {
+                localStorage.removeItem('multi_history_v3');
+                location.reload();
+            }
+        }
+
+        function restartSameQuantity() { startQuiz(currentQuantity); }
+        document.getElementById('answer-input').onkeyup = (e) => { if (e.keyCode === 13) handleConfirm(); };
+    </script>
+</body>
+</html>
